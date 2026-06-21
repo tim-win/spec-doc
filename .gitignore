@@ -1,0 +1,10 @@
+# Comment store is generated at runtime — ship a clean slate
+comments.json
+*.tmp
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store

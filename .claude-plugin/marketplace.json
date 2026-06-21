@@ -1,0 +1,22 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "spec-doc",
+  "owner": {
+    "name": "tim-win"
+  },
+  "metadata": {
+    "description": "Commentable HTML spec/design docs you refine with Claude.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "spec-doc",
+      "description": "Spin up a served, Notion-style commentable spec/design doc and iterate on it with Claude — select text, comment, it revises and replies, repeat until the plan is right.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/spec-doc"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passwordless Auth — Spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..700&family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F0E4; --paper-2:#FCF8EF; --card:#FFFDF8;
+  --ink:#221E18; --ink-2:#4A4338; --muted:#8C8474; --faint:#B7AE9C;
+  --line:#E4DBC8; --line-2:#D6CBB3;
+  --terra:#BC5638; --terra-soft:#E9C5B6; --terra-ink:#8E3C25;
+  --sage:#6E7C53; --sage-soft:#CBD3B6; --sage-ink:#4E5938;
+  --gold:#C8922E; --gold-soft:#EFD9A6;
+  --coral:#C0473F; --coral-soft:#EAC0BC;
+  --blue:#3E6B7A; --blue-soft:#Bcd3d9;
+  --hl:#F6E0A4; --hl-edge:#E4B95A;
+  --shadow:0 1px 2px rgba(60,45,25,.05), 0 8px 26px -14px rgba(60,45,25,.28);
+  --shadow-lg:0 24px 60px -28px rgba(60,45,25,.45);
+  --rail-w:330px; --toc-w:212px; --content-w:740px;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --sans:"Hanken Grotesk",system-ui,sans-serif;
+  --serif:"Fraunces",Georgia,serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--sans); font-size:16.5px; line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 80% -10%, rgba(188,86,56,.06), transparent 60%),
+    radial-gradient(900px 500px at -10% 5%, rgba(110,124,83,.07), transparent 55%);
+  background-attachment:fixed;
+}
+::selection{background:var(--hl); color:var(--ink)}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:40; backdrop-filter:blur(9px);
+  background:rgba(246,240,228,.82); border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:14px; padding:11px 22px;
+}
+.brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-.01em}
+.brand .dot{width:13px; height:13px; border-radius:4px; background:var(--terra);
+  box-shadow:0 0 0 3px var(--terra-soft); transform:rotate(12deg)}
+.brand small{font:600 11px/1 var(--mono); color:var(--muted); letter-spacing:.12em; text-transform:uppercase}
+.topbar .spacer{flex:1}
+.tb-btn{
+  font:600 12.5px/1 var(--sans); color:var(--ink-2); cursor:pointer;
+  background:var(--card); border:1px solid var(--line-2); border-radius:999px;
+  padding:7px 13px; display:inline-flex; align-items:center; gap:7px; transition:.15s;
+}
+.tb-btn:hover{border-color:var(--terra); color:var(--terra-ink)}
+.tb-btn .count{font:700 11px/1 var(--mono); background:var(--terra); color:#fff;
+  padding:3px 6px; border-radius:999px; min-width:18px; text-align:center}
+.tb-btn.on{background:var(--sage-ink); color:#fff; border-color:var(--sage-ink)}
+
+/* ---------- layout ---------- */
+.layout{
+  display:grid; gap:34px; align-items:start;
+  grid-template-columns:var(--toc-w) minmax(0,var(--content-w)) var(--rail-w);
+  max-width:1400px; margin:0 auto; padding:40px 28px 160px;
+}
+.toc{position:sticky; top:74px; font-size:13px}
+.toc h4{font:700 10.5px/1 var(--mono); letter-spacing:.16em; text-transform:uppercase;
+  color:var(--faint); margin:0 0 12px 8px}
+.toc a{display:block; color:var(--muted); text-decoration:none; padding:5px 10px;
+  border-left:2px solid transparent; border-radius:0 6px 6px 0; transition:.14s; line-height:1.35}
+.toc a:hover{color:var(--ink); background:var(--paper-2)}
+.toc a.active{color:var(--terra-ink); border-left-color:var(--terra); background:var(--paper-2); font-weight:600}
+.toc a .n{font:600 10px/1 var(--mono); color:var(--faint); margin-right:7px}
+
+/* ---------- content ---------- */
+.content{min-width:0}
+article#doc{max-width:var(--content-w)}
+.eyebrow{font:700 11px/1 var(--mono); letter-spacing:.2em; text-transform:uppercase; color:var(--terra)}
+h1{font:800 clamp(38px,5.4vw,62px)/1.02 var(--serif); letter-spacing:-.02em; margin:.35em 0 .1em;
+  font-variation-settings:"opsz" 120}
+.subtitle{font:400 italic 21px/1.4 var(--serif); color:var(--ink-2); max-width:34ch; margin:0 0 22px}
+.metaline{display:flex; flex-wrap:wrap; gap:8px 8px; margin:18px 0 6px}
+.pill{font:600 11px/1 var(--mono); letter-spacing:.04em; padding:6px 10px; border-radius:999px;
+  border:1px solid var(--line-2); color:var(--ink-2); background:var(--card); display:inline-flex; gap:6px; align-items:center}
+.pill.status{background:var(--gold-soft); border-color:var(--gold); color:#7a5712}
+.pill b{color:var(--ink)}
+h2{font:700 30px/1.12 var(--serif); letter-spacing:-.015em; margin:0 0 4px;
+  font-variation-settings:"opsz" 60}
+h2 .sec{font:700 13px/1 var(--mono); color:var(--terra); margin-right:12px; vertical-align:2px}
+.section{scroll-margin-top:84px; margin:62px 0 0; padding-top:30px; border-top:1px solid var(--line)}
+.section.lede{border-top:none; padding-top:0; margin-top:34px}
+h3{font:700 20px/1.25 var(--sans); letter-spacing:-.01em; margin:34px 0 4px}
+h4{font:700 13px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--sage-ink); margin:24px 0 8px}
+p{margin:11px 0}
+a.ref{color:var(--terra-ink); text-decoration:underline; text-decoration-color:var(--terra-soft); text-underline-offset:2px}
+strong{font-weight:700; color:var(--ink)}
+code{font:500 13.5px/1.5 var(--mono); background:var(--paper-2); border:1px solid var(--line);
+  padding:1px 5px; border-radius:5px; color:var(--terra-ink)}
+ul,ol{margin:11px 0; padding-left:22px}
+li{margin:6px 0}
+li::marker{color:var(--terra)}
+blockquote{margin:18px 0; padding:14px 18px; border-left:3px solid var(--sage);
+  background:var(--paper-2); border-radius:0 10px 10px 0; color:var(--ink-2); font-style:italic}
+
+/* callouts */
+.callout{display:grid; grid-template-columns:auto 1fr; gap:13px; align-items:start;
+  background:var(--card); border:1px solid var(--line-2); border-radius:14px; padding:15px 17px; margin:20px 0;
+  box-shadow:var(--shadow)}
+.callout .ic{font-size:18px; line-height:1.4}
+.callout.key{border-left:4px solid var(--terra)}
+.callout.note{border-left:4px solid var(--blue)}
+.callout.warn{border-left:4px solid var(--gold)}
+.callout p{margin:3px 0}
+.callout .t{font-weight:700; margin-bottom:2px}
+
+/* thesis card */
+.thesis{background:linear-gradient(135deg,#2a241c,#3a3025); color:#f3ead8; border-radius:18px;
+  padding:26px 28px; margin:26px 0 8px; box-shadow:var(--shadow-lg); position:relative; overflow:hidden}
+.thesis::after{content:""; position:absolute; right:-60px; top:-60px; width:220px; height:220px;
+  background:radial-gradient(circle,rgba(188,86,56,.5),transparent 70%); pointer-events:none}
+.thesis .k{font:700 10.5px/1 var(--mono); letter-spacing:.2em; text-transform:uppercase; color:#d9a98f}
+.thesis p{font:500 20px/1.45 var(--serif); margin:8px 0 0; max-width:46ch}
+.thesis .hot{color:#f0b48f; font-style:italic}
+
+/* figures / charts */
+figure{margin:30px 0; background:var(--card); border:1px solid var(--line-2); border-radius:16px;
+  padding:22px 22px 16px; box-shadow:var(--shadow)}
+figure.bleed{padding:26px}
+figcaption{font:500 13px/1.5 var(--sans); color:var(--muted); margin-top:14px; padding-top:12px;
+  border-top:1px dashed var(--line-2)}
+figcaption b{color:var(--ink-2)}
+.fig-h{font:700 11px/1 var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--faint); margin-bottom:16px}
+
+/* tables */
+.tbl{width:100%; border-collapse:collapse; margin:8px 0; font-size:14.5px}
+.tbl th{font:700 11px/1.3 var(--mono); letter-spacing:.04em; text-transform:uppercase; color:var(--muted);
+  text-align:left; padding:9px 11px; border-bottom:2px solid var(--line-2); vertical-align:bottom}
+.tbl td{padding:10px 11px; border-bottom:1px solid var(--line); vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--paper-2)}
+.tbl code{font-size:12.5px}
+.mono-s{font:600 12px/1 var(--mono); color:var(--ink-2)}
+
+/* chips / tags */
+.chip{display:inline-flex; align-items:center; gap:6px; font:600 12px/1 var(--mono);
+  padding:5px 9px; border-radius:8px; border:1px solid; white-space:nowrap}
+.chip.sage{background:var(--sage-soft); border-color:var(--sage); color:var(--sage-ink)}
+.chip.terra{background:var(--terra-soft); border-color:var(--terra); color:var(--terra-ink)}
+.chip.coral{background:var(--coral-soft); border-color:var(--coral); color:#7e231d}
+.chip.gold{background:var(--gold-soft); border-color:var(--gold); color:#7a5712}
+.chip.blue{background:var(--blue-soft); border-color:var(--blue); color:#2a4f5b}
+.chip.ghost{background:var(--paper-2); border-color:var(--line-2); color:var(--muted)}
+.chip .x{font-weight:700; opacity:.7}
+
+/* ===== before/after architecture ===== */
+.arch{display:grid; grid-template-columns:1fr auto 1fr; gap:18px; align-items:center}
+.arch .col{border-radius:14px; padding:16px; border:1px dashed var(--line-2)}
+.arch .col.bad{background:linear-gradient(180deg,#fbeae6,#fcf3ef)}
+.arch .col.good{background:linear-gradient(180deg,#eef1e6,#f7f9f0)}
+.arch .lab{font:700 11px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; margin-bottom:12px; display:flex; gap:8px; align-items:center}
+.arch .bad .lab{color:var(--coral)}
+.arch .good .lab{color:var(--sage-ink)}
+.node{background:var(--card); border:1px solid var(--line-2); border-radius:10px; padding:9px 11px;
+  font:600 13px/1.3 var(--sans); margin:8px 0; box-shadow:var(--shadow); display:flex; align-items:center; gap:8px}
+.node small{font:500 11px/1.3 var(--mono); color:var(--muted); display:block}
+.flow{display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--muted); font:600 11px/1 var(--mono)}
+.flow .ar{font-size:20px; line-height:1}
+.arrow-mid{font-size:26px; color:var(--terra)}
+.badge-x{display:inline-block; background:var(--coral); color:#fff; font:700 10px/1 var(--mono);
+  padding:3px 6px; border-radius:5px; letter-spacing:.05em}
+.badge-ok{display:inline-block; background:var(--sage-ink); color:#fff; font:700 10px/1 var(--mono);
+  padding:3px 6px; border-radius:5px; letter-spacing:.05em}
+
+/* ===== layer stack ===== */
+.stack{display:flex; flex-direction:column; gap:8px}
+.layer{display:grid; grid-template-columns:64px 1fr auto; gap:14px; align-items:center;
+  border-radius:12px; padding:13px 16px; border:1px solid var(--line-2); background:var(--card)}
+.layer .lv{font:800 16px/1 var(--mono); color:#fff; width:46px; height:46px; border-radius:11px;
+  display:grid; place-items:center}
+.layer .nm{font-weight:700}
+.layer .ds{font-size:13px; color:var(--ink-2); margin-top:1px}
+.layer.l0{background:#f3efe6}
+.layer.l0 .lv{background:var(--muted)}
+.layer.l1 .lv{background:var(--blue)}
+.layer.l2{border-color:var(--terra); box-shadow:0 0 0 1px var(--terra-soft)}
+.layer.l2 .lv{background:var(--terra)}
+.layer.l3 .lv{background:var(--sage-ink)}
+.layer .tag{font:700 10px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase;
+  padding:5px 8px; border-radius:6px}
+.layer.l0 .tag{background:#e6e0d2; color:var(--muted)}
+.layer.l2 .tag{background:var(--terra); color:#fff}
+
+/* ===== partition timeline ===== */
+.tl{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; position:relative}
+.tl .stop{background:var(--paper-2); border:1px solid var(--line-2); border-radius:13px; padding:13px 13px 15px; position:relative}
+.tl .stop.peak{border-color:var(--coral); box-shadow:0 0 0 1px var(--coral-soft)}
+.tl .t{font:700 12px/1 var(--mono); color:var(--terra-ink)}
+.tl .scan{font-size:12px; color:var(--muted); margin:3px 0 11px; min-height:32px}
+.tl .cells{display:flex; flex-direction:column; gap:6px; margin-bottom:12px}
+.tl .tot{font:600 12px/1.3 var(--mono); border-top:1px dashed var(--line-2); padding-top:9px; color:var(--ink-2)}
+.tl .tot b{color:var(--ink)}
+.tl .tot .dn{color:#7e231d}
+.tl-axis{display:flex; align-items:center; gap:8px; margin:4px 2px 14px; color:var(--faint); font:600 10.5px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase}
+.tl-axis .ln{flex:1; height:1px; background:var(--line-2)}
+
+/* ===== unification ===== */
+.uni{display:grid; grid-template-columns:1fr auto 1.1fr; gap:16px; align-items:center}
+.uni .thing{background:var(--paper-2); border:1px solid var(--line-2); border-radius:12px; padding:14px}
+.uni .thing .h{display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:9px}
+.uni .row{display:flex; justify-content:space-between; font:500 12.5px/1.7 var(--mono); color:var(--ink-2)}
+.uni .row .v{color:var(--ink); font-weight:600}
+.uni .row.hot{background:var(--hl); margin:3px -7px; padding:2px 7px; border-radius:6px}
+.uni .merge{font-size:24px; color:var(--terra); text-align:center}
+.cellbox{background:#241f17; color:#efe6d4; border-radius:12px; padding:14px; font:500 12.5px/1.7 var(--mono)}
+.cellbox .h{font:700 10px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:#d9a98f; margin-bottom:8px}
+.cellbox .f{color:#a9d18a}
+.cellbox .f.k{color:#f0b48f; background:rgba(240,180,143,.13); border-radius:5px; padding:0 5px; display:inline-block}
+
+/* ===== lifecycle ===== */
+.life{display:grid; grid-template-columns:1fr auto 1fr; gap:14px; align-items:stretch}
+.life .ph{border-radius:13px; padding:15px 16px; border:1px solid var(--line-2)}
+.life .ph.during{background:linear-gradient(180deg,#f3efe6,#faf6ee)}
+.life .ph.after{background:linear-gradient(180deg,#eef1e6,#f7f9f0)}
+.life .ph .lab{font:700 11px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; margin-bottom:9px}
+.life .during .lab{color:var(--muted)} .life .after .lab{color:var(--sage-ink)}
+.life .mid{display:grid; place-items:center; text-align:center; color:var(--terra); font:700 11px/1.4 var(--mono)}
+.life .mid .big{font-size:24px}
+.snap{font:600 12px/1.3 var(--mono); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 9px; margin:6px 0}
+
+/* ===== roadmap ===== */
+.road{display:flex; flex-direction:column; gap:7px}
+.ph-row{display:grid; grid-template-columns:42px 150px 1fr; gap:12px; align-items:center}
+.ph-row .id{font:800 13px/1 var(--mono); color:#fff; width:40px; height:30px; border-radius:8px; display:grid; place-items:center; background:var(--ink-2)}
+.ph-row.slice .id{background:var(--terra)}
+.ph-row .nm{font-weight:600; font-size:14px}
+.ph-row .nm small{display:block; color:var(--muted); font:500 11px/1.3 var(--mono)}
+.ph-row .bar{height:14px; border-radius:7px; background:var(--line); position:relative; overflow:hidden}
+.ph-row .bar i{position:absolute; top:0; bottom:0; border-radius:7px; display:block}
+.bar i.b-found{background:linear-gradient(90deg,var(--blue),#5a8a99)}
+.bar i.b-build{background:linear-gradient(90deg,var(--terra),#d2785a)}
+.bar i.b-mob{background:linear-gradient(90deg,var(--sage),#8a9a6a)}
+.bar i.b-poly{background:repeating-linear-gradient(45deg,var(--gold),var(--gold) 6px,#d9a94e 6px,#d9a94e 12px)}
+.slice-band{margin:6px 0 2px; padding:7px 12px; border:1px dashed var(--terra); border-radius:9px;
+  background:var(--terra-soft); color:var(--terra-ink); font:600 12px/1.3 var(--sans); display:flex; gap:8px; align-items:center}
+.scan-flag{font:700 9px/1 var(--mono); background:var(--coral); color:#fff; padding:3px 5px; border-radius:4px; letter-spacing:.04em}
+.legend{display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:14px; font:600 11px/1 var(--mono); color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.legend i{width:18px; height:10px; border-radius:3px; display:inline-block}
+
+/* status dots for risk table */
+.dot-st{font:700 10px/1 var(--mono); padding:4px 8px; border-radius:999px; white-space:nowrap}
+.dot-st.ok{background:var(--sage-soft); color:var(--sage-ink)}
+.dot-st.acc{background:var(--blue-soft); color:#2a4f5b}
+.dot-st.flag{background:var(--gold-soft); color:#7a5712}
+
+/* code block */
+.code{background:#241f17; color:#efe6d4; border-radius:12px; padding:15px 17px; margin:16px 0;
+  font:500 13px/1.7 var(--mono); overflow-x:auto; box-shadow:var(--shadow)}
+.code .c{color:#9c947f} .code .kw{color:#f0b48f} .code .st{color:#a9d18a} .code .nm{color:#e8c87a}
+
+/* ---------- comment rail ---------- */
+.rail{position:relative; min-height:400px}
+.rail-empty{font:500 12.5px/1.5 var(--sans); color:var(--faint); padding:14px; border:1px dashed var(--line-2);
+  border-radius:12px; text-align:center}
+.rail-empty kbd{font:700 11px/1 var(--mono); background:var(--card); border:1px solid var(--line-2);
+  border-bottom-width:2px; border-radius:5px; padding:3px 6px; color:var(--ink-2)}
+.cmt{position:absolute; left:0; right:0; background:var(--card); border:1px solid var(--line-2);
+  border-radius:12px; padding:12px 13px; box-shadow:var(--shadow); transition:box-shadow .15s,border-color .15s,transform .15s;
+  font-size:13.5px}
+.cmt:hover{border-color:var(--line-2)}
+.cmt.active{border-color:var(--terra); box-shadow:0 0 0 2px var(--terra-soft),var(--shadow-lg); z-index:5}
+.cmt.resolved{opacity:.62}
+.cmt .head{display:flex; align-items:center; gap:8px; margin-bottom:6px}
+.cmt .av{width:22px; height:22px; border-radius:7px; background:var(--terra); color:#fff;
+  font:700 11px/1 var(--mono); display:grid; place-items:center; flex:none}
+.cmt .av.claude{background:var(--sage-ink)}
+.cmt .who{font-weight:700; font-size:12.5px}
+.cmt .when{font:500 10.5px/1 var(--mono); color:var(--faint); margin-left:auto}
+.cmt .quote{font:500 11.5px/1.4 var(--mono); color:var(--muted); border-left:2px solid var(--hl-edge);
+  padding:2px 0 2px 8px; margin:2px 0 8px; max-height:48px; overflow:hidden}
+.cmt .body{color:var(--ink); white-space:pre-wrap; word-wrap:break-word}
+.cmt .reply{margin-top:9px; padding-top:9px; border-top:1px solid var(--line); display:flex; gap:8px}
+.cmt .reply .av{width:18px; height:18px; font-size:9px}
+.cmt .reply .rb{flex:1}
+.cmt .reply .who{font-size:11.5px}
+.cmt .reply .body{font-size:12.5px; color:var(--ink-2)}
+.cmt .acts{display:flex; gap:5px; margin-top:10px; flex-wrap:wrap}
+.cmt .acts button{font:600 11px/1 var(--sans); cursor:pointer; background:var(--paper-2);
+  border:1px solid var(--line-2); border-radius:7px; padding:5px 9px; color:var(--ink-2); transition:.13s}
+.cmt .acts button:hover{border-color:var(--terra); color:var(--terra-ink)}
+.cmt .acts button.res{margin-left:auto}
+.cmt .acts button.res.on{background:var(--sage-ink); color:#fff; border-color:var(--sage-ink)}
+.cmt textarea{width:100%; resize:vertical; min-height:54px; font:500 13px/1.45 var(--sans);
+  border:1px solid var(--line-2); border-radius:9px; padding:8px 10px; background:var(--paper-2); color:var(--ink)}
+.cmt textarea:focus{outline:none; border-color:var(--terra); background:#fff}
+.cmt .composer-acts{display:flex; gap:7px; margin-top:8px}
+.btn-primary{font:700 12px/1 var(--sans); cursor:pointer; background:var(--terra); color:#fff;
+  border:none; border-radius:8px; padding:8px 13px}
+.btn-primary:hover{background:var(--terra-ink)}
+.btn-ghost{font:600 12px/1 var(--sans); cursor:pointer; background:transparent; color:var(--muted);
+  border:1px solid var(--line-2); border-radius:8px; padding:8px 12px}
+
+/* highlight in text */
+mark.cmt-hl{background:linear-gradient(180deg,transparent 58%,var(--hl) 58%); color:inherit; cursor:pointer;
+  border-radius:2px; padding:0 1px; transition:background .15s}
+mark.cmt-hl:hover,mark.cmt-hl.active{background:var(--hl)}
+mark.cmt-hl.resolved{background:linear-gradient(180deg,transparent 70%,var(--line-2) 70%)}
+mark.cmt-hl.draft{background:var(--hl); box-shadow:0 0 0 2px var(--hl-edge)}
+
+/* floating "comment" button on selection */
+#sel-btn{position:absolute; z-index:60; display:none; background:var(--ink); color:#fff;
+  font:700 12px/1 var(--sans); border:none; border-radius:9px; padding:9px 12px; cursor:pointer;
+  box-shadow:var(--shadow-lg); align-items:center; gap:7px}
+#sel-btn kbd{font:700 10px/1 var(--mono); background:rgba(255,255,255,.18); border-radius:4px; padding:2px 5px}
+#sel-btn::after{content:""; position:absolute; left:14px; bottom:-5px; width:10px; height:10px;
+  background:var(--ink); transform:rotate(45deg)}
+
+/* toast */
+#toast{position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--ink); color:#fff; font:600 13px/1 var(--sans); padding:12px 18px; border-radius:11px;
+  box-shadow:var(--shadow-lg); opacity:0; pointer-events:none; transition:.25s; z-index:80}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+/* resolved drawer */
+#resolved-drawer{position:fixed; top:0; right:0; bottom:0; width:380px; max-width:90vw; z-index:70;
+  background:var(--paper-2); border-left:1px solid var(--line-2); box-shadow:var(--shadow-lg);
+  transform:translateX(100%); transition:transform .28s cubic-bezier(.4,0,.2,1); display:flex; flex-direction:column}
+#resolved-drawer.open{transform:translateX(0)}
+#resolved-drawer .dh{display:flex; align-items:center; gap:10px; padding:16px 18px; border-bottom:1px solid var(--line)}
+#resolved-drawer .dh h3{margin:0; font:700 16px/1 var(--serif)}
+#resolved-drawer .dh .close{margin-left:auto; cursor:pointer; font-size:20px; color:var(--muted); background:none; border:none}
+#resolved-drawer .dl{overflow-y:auto; padding:14px 16px; display:flex; flex-direction:column; gap:12px}
+#resolved-drawer .rc{background:var(--card); border:1px solid var(--line); border-radius:11px; padding:12px}
+#resolved-drawer .rc .quote{font:500 11px/1.4 var(--mono); color:var(--muted); border-left:2px solid var(--line-2); padding-left:8px; margin-bottom:7px}
+#resolved-drawer .rc .body{font-size:13px}
+#resolved-drawer .rc button{margin-top:8px; font:600 11px/1 var(--sans); cursor:pointer; background:var(--paper-2);
+  border:1px solid var(--line-2); border-radius:7px; padding:5px 9px; color:var(--ink-2)}
+
+/* responsive */
+@media (max-width:1180px){
+  .layout{grid-template-columns:minmax(0,var(--content-w)) var(--rail-w); }
+  .toc{display:none}
+}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr); }
+  .rail{display:none}
+  .arch,.uni,.life{grid-template-columns:1fr}
+  .tl{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="brand"><span class="dot"></span>Harbor <small>Tech Spec</small></span>
+  <span class="spacer"></span>
+  <button class="tb-btn" id="btn-open" title="Open comments count"><span class="count" id="open-count">0</span> open</button>
+  <button class="tb-btn" id="btn-resolved">✓ Resolved <span class="count" id="res-count" style="background:var(--sage-ink)">0</span></button>
+  <button class="tb-btn" id="btn-toggle-hl" title="Show or hide highlights">⊙ Highlights</button>
+</div>
+
+<div class="layout">
+  <!-- TOC -->
+  <nav class="toc" id="toc">
+    <h4>Contents</h4>
+    <a href="#why"><span class="n">01</span>Why this exists</a>
+    <a href="#requirements"><span class="n">02</span>Requirements</a>
+    <a href="#idea"><span class="n">03</span>The core idea</a>
+    <a href="#architecture"><span class="n">04</span>Architecture</a>
+    <a href="#datamodel"><span class="n">05</span>Data model &amp; code</a>
+    <a href="#lifecycle"><span class="n">06</span>Migration lifecycle</a>
+    <a href="#recovery"><span class="n">07</span>Recovery</a>
+    <a href="#risks"><span class="n">08</span>Risks</a>
+    <a href="#roadmap"><span class="n">09</span>Roadmap</a>
+    <a href="#open"><span class="n">10</span>Open questions</a>
+  </nav>
+
+  <!-- CONTENT -->
+  <main class="content">
+  <article id="doc">
+
+    <!--
+      ═══════════════════════════════════════════════════════════════════════════
+      AUTHORING GUIDE — replace everything inside <article id="doc"> with YOUR spec.
+      Keep the page shell intact: topbar, .layout, #toc, #rail, #sel-btn, #toast,
+      #resolved-drawer, and the <script src="/app.js">. Update <title> and the .toc
+      links to match your sections. The block below is a complete WORKED EXAMPLE that
+      exercises every component — adapt or delete it.
+
+      COMPONENT VOCABULARY (all classes are defined in the <style> block above):
+        Masthead    .eyebrow ; <h1> ; p.subtitle ; .metaline > .pill (.pill.status for state)
+        Thesis      .thesis > .k + <p> ; wrap the key phrase in <span class="hot">
+        TL;DR/notes .callout(.key|.note|.warn) > .ic(emoji) + <div>(.t + <p>)
+        Sections    <section class="section" id="..."> ; <h2><span class="sec">NN</span>Title</h2>
+                    (first section uses .section.lede to drop the top border)
+        Figures     <figure>(.bleed=wide) > .fig-h(label) + [chart] + <figcaption>
+        Charts      .arch  before/after columns (.col.bad / .col.good, .node, .badge-x/.badge-ok)
+                    .stack > .layer(.l0|.l1|.l2|.l3)   layer diagram (.tag for NEW/UNTOUCHED)
+                    .tl > .stop(.peak)                 step timeline (.t,.scan,.cells,.tot)
+                    .uni  side-by-side -> shared schema box (.thing,.cellbox,.row.hot)
+                    .life during|mid|after             lifecycle / before-after
+                    .road > .ph-row(.slice)            roadmap track (.id,.nm,.bar>i, .legend)
+        Inline      .chip(.sage|.terra|.coral|.gold|.blue|.ghost) ; .dot-st(.ok|.acc|.flag)
+        Tables      <table class="tbl"> ; .mono-s for code-ish cells
+        Code        <div class="code"> with <span class="c|kw|st|nm"> ; inline <code>
+        Quote       <blockquote>
+      Palette tokens live in :root (--terra terracotta, --sage, --gold, --coral, --blue,
+      --paper, --ink). Reuse them; don't hardcode hex. Any text inside <article id="doc">
+      is commentable via Ctrl/Cmd+M.
+      ═══════════════════════════════════════════════════════════════════════════
+    -->
+
+    <span class="eyebrow">Harbor · Identity</span>
+    <h1>Passwordless Authentication</h1>
+    <p class="subtitle">Kill the password. Magic links to get in the door, passkeys to stay.</p>
+
+    <div class="metaline">
+      <span class="pill status">● DRAFT</span>
+      <span class="pill">Owner <b>Identity team</b></span>
+      <span class="pill">Spans <b>backend · web · mobile</b></span>
+      <span class="pill">Reviewers <b>security · platform</b></span>
+      <span class="pill">Target <b>Q3</b></span>
+    </div>
+
+    <div class="thesis">
+      <div class="k">The one idea</div>
+      <p>A password is a shared secret — you store it, the user stores it, and either side can leak it. A passkey is a <span class="hot">key pair where the server only ever holds the public half.</span> Remove the shared secret and a whole class of attacks — phishing, credential stuffing, breach-dump replay — has nothing left to steal.</p>
+    </div>
+
+    <div class="callout key">
+      <span class="ic">🎯</span>
+      <div>
+        <div class="t">TL;DR</div>
+        <p>New users never set a password. We mint the first session with a single-use <strong>magic link</strong>, then immediately offer to add a <strong>passkey</strong> (WebAuthn). Once a user has a working passkey we stop accepting their password entirely. Existing users migrate opportunistically on their next sign-in. The whole feature is one new <code>Credential</code> table plus a ceremony service — no change to who a user <em>is</em>, only to how they <em>prove it</em>. P1–P3 ship sign-in end to end; P4 retires passwords for enrolled users; P5 hardens recovery.</p>
+      </div>
+    </div>
+
+    <!-- 01 WHY -->
+    <section class="section lede" id="why">
+      <h2><span class="sec">01</span>Why this exists</h2>
+      <p>Today a sign-in is a <code>POST /login</code> with an email and a password we check against a stored hash. That single design decision is the root of most of our security and support load: passwords get <strong>phished</strong> on lookalike domains, <strong>reused</strong> across breached sites and replayed against us (credential stuffing), and <strong>forgotten</strong> — password resets are our #2 support category and the reset email is itself a phishing surface. Every one of those failure modes exists <em>because</em> the secret is shared.</p>
+      <p>The shift is to stop storing anything an attacker would want. With WebAuthn the user's device generates a key pair, keeps the private key in its secure enclave, and sends us only the public key. A sign-in becomes a signed challenge the device can satisfy only on our real origin — phishing-resistant by construction.</p>
+
+      <figure class="bleed">
+        <div class="fig-h">Fig 1 · What the secret is, and who holds it</div>
+        <div class="arch">
+          <div class="col bad">
+            <div class="lab">⛔ Today — shared secret</div>
+            <div class="node">📱 Login form <small>email + password</small></div>
+            <div class="flow"><span class="ar">↓</span><span>password over the wire</span><span class="ar">↓</span></div>
+            <div class="node">🗄️ Server stores password hash <small>a secret an attacker wants</small></div>
+            <div style="margin-top:10px"><span class="badge-x">PHISHABLE</span> <span class="badge-x">REUSED</span> <span class="badge-x">BREACH REPLAY</span></div>
+          </div>
+          <div class="flow arrow-mid">→</div>
+          <div class="col good">
+            <div class="lab">✓ Proposed — key pair</div>
+            <div class="node">📱 Device holds private key <small>secure enclave, never leaves</small></div>
+            <div class="flow"><span class="ar">↓</span><span>signed challenge</span><span class="ar">↓</span></div>
+            <div class="node">🗄️ Server stores public key only <small>useless if stolen</small></div>
+            <div style="margin-top:10px"><span class="badge-ok">PHISHING-RESISTANT</span> <span class="badge-ok">NO SHARED SECRET</span> <span class="badge-ok">NO RESETS</span></div>
+          </div>
+        </div>
+        <figcaption><b>The move:</b> stop holding a secret the user also holds. The server keeps only public keys; a database dump becomes worthless for impersonation, and there is nothing to phish on a fake origin.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 02 REQUIREMENTS -->
+    <section class="section" id="requirements">
+      <h2><span class="sec">02</span>Requirements</h2>
+
+      <h4>Functional</h4>
+      <table class="tbl">
+        <thead><tr><th style="width:64px">ID</th><th>Requirement</th><th style="width:130px">Phase</th></tr></thead>
+        <tbody>
+          <tr><td class="mono-s">FR-1</td><td>A new user can create an account and get a session via a <strong>single-use magic link</strong> — no password ever set.</td><td><span class="chip terra">P1</span></td></tr>
+          <tr><td class="mono-s">FR-2</td><td>A signed-in user can <strong>enroll a passkey</strong> in one prompt, and name the device.</td><td><span class="chip terra">P2</span></td></tr>
+          <tr><td class="mono-s">FR-3</td><td>A returning user can <strong>sign in with a passkey</strong> (biometric / device PIN) with no email round-trip.</td><td><span class="chip terra">P3</span></td></tr>
+          <tr><td class="mono-s">FR-4</td><td>A user can register <strong>multiple passkeys</strong> (phone, laptop, hardware key) and revoke any one.</td><td><span class="chip terra">P3</span></td></tr>
+          <tr><td class="mono-s">FR-5</td><td>Once a user has ≥1 working passkey, the <strong>password path is disabled</strong> for that account.</td><td><span class="chip terra">P4</span></td></tr>
+          <tr><td class="mono-s">FR-6</td><td>A user who loses every passkey can <strong>recover</strong> via magic link and re-enroll.</td><td><span class="chip terra">P5</span></td></tr>
+          <tr><td class="mono-s">FR-7</td><td>Existing password users are <strong>offered passkey enrollment</strong> on next sign-in (not forced).</td><td><span class="chip terra">P4</span></td></tr>
+          <tr><td class="mono-s">FR-8</td><td>An admin can see a user's <strong>registered authenticators</strong> and last-used time for support.</td><td><span class="chip terra">P5</span></td></tr>
+        </tbody>
+      </table>
+
+      <h4>Non-functional</h4>
+      <ul>
+        <li><strong>Standards-only.</strong> WebAuthn / FIDO2 via the platform <code>navigator.credentials</code> API. No proprietary crypto, no rolling our own.</li>
+        <li><strong>No secret at rest.</strong> The server stores public keys and short-lived single-use tokens only. Never a password-equivalent.</li>
+        <li><strong>Graceful fallback during rollout.</strong> Un-enrolled users keep working exactly as today until they opt in; nobody is locked out by the migration.</li>
+        <li><strong>Origin-bound.</strong> Relying-Party ID pinned to the apex domain; associated-domains configured for iOS/Android so platform passkeys work in-app.</li>
+        <li><strong>Auditable.</strong> Every enrollment, sign-in, and revocation is an <code>AuthEvent</code> row; <code>sign_count</code> regressions are flagged.</li>
+      </ul>
+
+      <h4>Who it's for (and how it shapes the rules)</h4>
+      <table class="tbl">
+        <thead><tr><th style="width:120px">Persona</th><th>Behavior</th><th>Implication</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Consumer</strong></td><td>One phone, maybe a laptop. Wants to never think about passwords.</td><td>Synced platform passkeys (iCloud / Google) are ideal — one enrollment covers their devices.</td></tr>
+          <tr><td><strong>Enterprise user</strong></td><td>Managed device; org may mandate hardware keys and forbid synced credentials.</td><td>Must support <strong>device-bound</strong> keys + an org policy flag. Drives the synced-vs-bound open question.</td></tr>
+          <tr><td><strong>Support agent</strong></td><td>Helps a locked-out user with no passkeys left.</td><td>Recovery can't depend on a passkey. Magic link to a verified email is the floor; see §07.</td></tr>
+        </tbody>
+      </table>
+
+      <h4>Success criteria</h4>
+      <blockquote>A brand-new user signs up, clicks one email link, taps "add a passkey," and on every subsequent visit signs in with Face ID in under two seconds — having never typed or chosen a password. A user who only ever had a password is, within one session of opting in, no longer accepting passwords at all.</blockquote>
+    </section>
+
+    <!-- 03 IDEA -->
+    <section class="section" id="idea">
+      <h2><span class="sec">03</span>The core idea: one credential, two proofs</h2>
+      <p>A magic link and a passkey feel different but do the same job: each is a <strong>proof of possession</strong> that mints an authenticated session. The magic link proves possession of the inbox (a low-friction bootstrap); the passkey proves possession of the device key (the durable, phishing-resistant primary). Model them as two producers of one thing — a <code>Session</code> — and the whole flow collapses into something simple.</p>
+
+      <div class="callout key">
+        <span class="ic">💡</span>
+        <div><div class="t">The link bootstraps; the passkey persists.</div>
+        <p>We never ask a new user to invent a secret. The magic link gets them in once; in that same session they enroll a passkey, and from then on the link is downgraded to a <strong>recovery-only</strong> path. <strong>Sign-up, sign-in, add-a-device, recovery</strong> are all the same two steps: prove possession, mint a session.</p></div>
+      </div>
+
+      <figure class="bleed">
+        <div class="fig-h">Fig 2 · One account, over time</div>
+        <div class="tl-axis"><span>account age</span><span class="ln"></span><span>→</span></div>
+        <div class="tl">
+          <div class="stop">
+            <div class="t">t0 · sign-up</div>
+            <div class="scan">Enters email, clicks the magic link in their inbox</div>
+            <div class="cells">
+              <span class="chip blue">🔗 magic link</span>
+              <span class="chip ghost">no passkey yet</span>
+            </div>
+            <div class="tot">session: <b>minted</b><br>password: <b>never set</b></div>
+          </div>
+          <div class="stop">
+            <div class="t">t1 · enroll</div>
+            <div class="scan">Prompted "add a passkey" — one Face ID tap</div>
+            <div class="cells">
+              <span class="chip sage">🔑 passkey <span class="x">×1</span></span>
+            </div>
+            <div class="tot">scope: <b>this device</b><br>passkeys: <b>1</b></div>
+          </div>
+          <div class="stop">
+            <div class="t">t2 · return</div>
+            <div class="scan">Comes back next week — signs in with the passkey, no email</div>
+            <div class="cells">
+              <span class="chip sage">🔑 passkey</span>
+              <span class="chip ghost">link not needed</span>
+            </div>
+            <div class="tot">password path: <b class="dn">disabled</b></div>
+          </div>
+          <div class="stop peak">
+            <div class="t">t3 · new device</div>
+            <div class="scan">New laptop — re-bootstraps via magic link, adds a 2nd passkey</div>
+            <div class="cells">
+              <span class="chip sage">🔑 passkey <span class="x">×2</span></span>
+            </div>
+            <div class="tot">passkeys: <b>2</b> · link = <b>recovery only</b></div>
+          </div>
+        </div>
+        <figcaption><b>Invariant:</b> the link only ever <em>bootstraps</em>; the passkey is the steady state. After the first enrollment, a magic-link sign-in is treated as recovery and re-prompts enrollment — so the durable, phishing-resistant path is always the default.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="fig-h">Fig 3 · Why it unifies</div>
+        <div class="uni">
+          <div class="thing">
+            <div class="h"><span class="chip blue">🔗</span> Magic link — bootstrap</div>
+            <div class="row"><span>proves</span><span class="v">inbox possession</span></div>
+            <div class="row hot"><span>lifetime</span><span class="v">single-use · 10 min</span></div>
+            <div class="row"><span>role</span><span class="v">bootstrap / recovery</span></div>
+          </div>
+          <div class="merge">⤳<br>=</div>
+          <div>
+            <div class="thing" style="margin-bottom:12px">
+              <div class="h"><span class="chip sage">🔑</span> Passkey — durable</div>
+              <div class="row"><span>proves</span><span class="v">device key possession</span></div>
+              <div class="row hot"><span>lifetime</span><span class="v">until revoked</span></div>
+              <div class="row"><span>role</span><span class="v">primary sign-in</span></div>
+            </div>
+            <div class="cellbox">
+              <div class="h">→ identical Session</div>
+              user · <span class="f k">session token</span> · issued_at · method · <span class="f">AuthEvent</span> log
+            </div>
+          </div>
+        </div>
+        <figcaption>Two proofs, one session shape, one downstream. The <b>only</b> difference is trust level — which is just a flag the session carries (used to gate step-up for sensitive actions).</figcaption>
+      </figure>
+    </section>
+
+    <!-- 04 ARCHITECTURE -->
+    <section class="section" id="architecture">
+      <h2><span class="sec">04</span>Architecture: four layers</h2>
+      <p>The feature is a thin stack on top of the identity we already have. The discipline: <strong>everything new lives in the ceremony layer</strong>. We don't touch who a user is or how sessions are consumed — only how a session gets minted.</p>
+
+      <figure>
+        <div class="fig-h">Fig 4 · The stack (bottom = transport, top = client)</div>
+        <div class="stack">
+          <div class="layer l3">
+            <div class="lv">L3</div>
+            <div><div class="nm">Client — browser &amp; app</div><div class="ds"><code>navigator.credentials.create()/get()</code> on web; ASAuthorization (iOS) / Credential Manager (Android). Magic-link handler.</div></div>
+            <span class="chip sage">web · mobile</span>
+          </div>
+          <div class="layer l2">
+            <div class="lv">L2</div>
+            <div><div class="nm">Ceremony service — challenge &amp; verify</div><div class="ds">Issues challenges, verifies attestation/assertion, stores public keys, mints sessions, logs AuthEvents.</div></div>
+            <span class="tag">NEW</span>
+          </div>
+          <div class="layer l1">
+            <div class="lv">L1</div>
+            <div><div class="nm">Identity records</div><div class="ds">User, Email (verified), Session. Already exist; we add the Credential relation and read them unchanged.</div></div>
+            <span class="chip blue">existing</span>
+          </div>
+          <div class="layer l0">
+            <div class="lv">L0</div>
+            <div><div class="nm">Transport — TLS &amp; origin binding</div><div class="ds">HTTPS + the Relying-Party ID. WebAuthn's anti-phishing guarantee rides entirely on this.</div></div>
+            <span class="tag">UNTOUCHED</span>
+          </div>
+        </div>
+        <figcaption><b>Why L0 is the whole game:</b> a WebAuthn assertion is bound to the origin that requested it. A phishing page on <code>harb0r.com</code> literally cannot produce a valid assertion for <code>harbor.com</code> — the browser refuses. That property is something a password, typed into any box, can never have.</figcaption>
+      </figure>
+
+      <div class="callout note">
+        <span class="ic">🧭</span>
+        <div><div class="t">Authentication vs. authorization</div>
+        <p><strong>This spec changes authentication only</strong> — how we mint a session. Everything that consumes a session (permissions, roles, API scopes) is untouched. Keeping that line bright is what makes the change safe to ship incrementally behind a per-user flag.</p></div>
+      </div>
+    </section>
+
+    <!-- 05 DATA MODEL -->
+    <section class="section" id="datamodel">
+      <h2><span class="sec">05</span>Data model &amp; code changes</h2>
+      <p>One new table holds the public keys; one more holds the short-lived link tokens. The rest is endpoints.</p>
+
+      <h3><code>Credential</code> — a registered authenticator (new)</h3>
+      <p>One row per passkey. The server stores the <strong>public</strong> key and metadata only; the private key never leaves the user's device.</p>
+      <div class="code"><span class="kw">class</span> <span class="nm">Credential</span>(models.Model):
+  user           = FK(User)
+  credential_id  = Binary(unique=True)     <span class="c"># WebAuthn credential id (opaque handle)</span>
+  public_key     = Binary()                <span class="c"># COSE public key — server NEVER holds a secret</span>
+  sign_count     = PositiveInteger()       <span class="c"># bumped each use; a regression = possible clone</span>
+  transports     = JSON()                  <span class="c"># ['internal','hybrid','usb',...]</span>
+  aaguid         = UUIDField(null=True)     <span class="c"># authenticator model, for a friendly label</span>
+  nickname       = Char()                   <span class="c"># "iPhone 15", "YubiKey 5C"</span>
+  backed_up      = Boolean()                <span class="c"># synced (iCloud/Google) vs device-bound</span>
+  created_at, last_used_at</div>
+      <p><code>MagicLinkToken(user, token_hash, purpose, expires_at, consumed_at)</code> — single-use, short-TTL, stored as a hash. <code>purpose ∈ {bootstrap, recovery}</code> so a recovery link can carry stricter handling than a fresh sign-up.</p>
+
+      <h3>Endpoints (the ceremony)</h3>
+      <table class="tbl">
+        <thead><tr><th>Step</th><th>Endpoint</th><th>What</th></tr></thead>
+        <tbody>
+          <tr><td><strong>begin enroll</strong></td><td class="mono-s">POST /auth/passkey/register/begin</td><td>Issue a registration challenge (server-stored, single-use).</td></tr>
+          <tr><td><strong>finish enroll</strong></td><td class="mono-s">POST /auth/passkey/register/finish</td><td>Verify attestation, persist <code>Credential</code>. <span class="chip sage">creates a passkey</span></td></tr>
+          <tr><td><strong>begin sign-in</strong></td><td class="mono-s">POST /auth/passkey/auth/begin</td><td>Issue an assertion challenge (usernameless / discoverable).</td></tr>
+          <tr><td><strong>finish sign-in</strong></td><td class="mono-s">POST /auth/passkey/auth/finish</td><td>Verify assertion + <code>sign_count</code>, mint session. <span class="chip blue">mints a session</span></td></tr>
+          <tr><td><strong>magic link</strong></td><td class="mono-s">POST /auth/link/request · GET /auth/link/consume</td><td>Issue + consume a single-use bootstrap/recovery token.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Files to touch</h3>
+      <table class="tbl">
+        <thead><tr><th style="width:90px">Area</th><th>File</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td><span class="chip terra">backend</span></td><td class="mono-s">auth/models.py</td><td>New <code>Credential</code>, <code>MagicLinkToken</code>, <code>AuthEvent</code> models + migration.</td></tr>
+          <tr><td><span class="chip terra">backend</span></td><td class="mono-s">auth/webauthn.py</td><td>Ceremony: challenge issue/verify (wrap a maintained FIDO2 lib, don't hand-roll).</td></tr>
+          <tr><td><span class="chip terra">backend</span></td><td class="mono-s">auth/views.py · urls.py</td><td>The five endpoints above; per-user <code>password_disabled</code> flag enforcement.</td></tr>
+          <tr><td><span class="chip terra">backend</span></td><td class="mono-s">settings.py</td><td><code>RP_ID</code>, <code>RP_ORIGIN</code>, link TTLs. Environment-pinned.</td></tr>
+          <tr><td><span class="chip sage">web</span></td><td class="mono-s">src/auth/webauthn-client.ts</td><td>Thin wrapper over <code>navigator.credentials</code>; base64url plumbing.</td></tr>
+          <tr><td><span class="chip sage">web</span></td><td class="mono-s">src/views/SignIn / Settings/Devices</td><td>Passkey sign-in + the "your devices" management list.</td></tr>
+          <tr><td><span class="chip blue">mobile</span></td><td class="mono-s">ios/Android credential integration</td><td>ASAuthorization / Credential Manager; deep-link the magic link.</td></tr>
+          <tr><td><span class="chip gold">infra</span></td><td class="mono-s">.well-known/ (AASA + assetlinks.json)</td><td>Associated domains so platform passkeys work in the native apps.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 06 LIFECYCLE -->
+    <section class="section" id="lifecycle">
+      <h2><span class="sec">06</span>Migration lifecycle — nobody gets locked out</h2>
+      <p>The risky part of any auth change is the cutover. We avoid a flag day entirely: the password path stays alive <strong>per user</strong> until that user has a working passkey, and only then is it disabled for them. Migration is a side effect of normal sign-ins, not a campaign.</p>
+
+      <div class="callout key">
+        <span class="ic">♻️</span>
+        <div><div class="t">Per-user, not per-system.</div>
+        <p>A single <code>password_disabled</code> boolean on the account is the whole switch. It flips to <code>true</code> the moment a user's first passkey verifies — never on a schedule, never in bulk. A user with zero passkeys is exactly as functional as before this project shipped.</p></div>
+      </div>
+
+      <figure>
+        <div class="fig-h">Fig 5 · One user's cutover</div>
+        <div class="life">
+          <div class="ph during">
+            <div class="lab">⏳ Before they enroll</div>
+            <p style="margin:0 0 7px; font-size:13.5px">Password still works. On sign-in we <strong>offer</strong> a passkey — dismissible, never forced.</p>
+            <div class="snap">login: password ✓ · passkeys: 0 <span style="color:var(--muted)">(unchanged)</span></div>
+          </div>
+          <div class="mid"><span class="big">⚡</span>first<br>passkey<br><span style="color:var(--muted)">verifies</span></div>
+          <div class="ph after">
+            <div class="lab">✓ After they enroll</div>
+            <p style="margin:0 0 7px; font-size:13.5px">Password path disabled for this account; passkey is primary, link is recovery.</p>
+            <div class="snap">login: passkey ✓ · password <span style="color:#7e231d">off</span> <span style="color:var(--sage-ink)">(migrated)</span></div>
+          </div>
+        </div>
+        <figcaption><b>Reversibility:</b> if a user later loses all passkeys, recovery (§07) re-opens the bootstrap path and re-enrolls — it does <em>not</em> silently re-enable the password. The shared secret, once gone, stays gone.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 07 RECOVERY -->
+    <section class="section" id="recovery">
+      <h2><span class="sec">07</span>Recovery is the hard part</h2>
+      <p>Passwordless makes the happy path trivial and concentrates all the difficulty into one question: <strong>what happens when a user has no working authenticator?</strong> Get this wrong and you either lock people out or you build a back door that undoes the whole security gain.</p>
+      <div class="callout warn">
+        <span class="ic">📐</span>
+        <div><div class="t">Recovery is exactly as strong as your weakest recovery path.</div>
+        <p>If recovery is "click an email link," then the account's real security ceiling is the email account — not the passkey. That may be an acceptable floor for consumers and an unacceptable one for enterprise. The recovery model is a <em>product</em> decision with a security blast radius, which is why it's called out separately from the mechanism.</p></div>
+      </div>
+      <p>Proposed default: recovery requires a magic link to the <strong>verified</strong> email, and a recovery sign-in is <strong>step-up-limited</strong> — it can re-enroll a passkey but cannot, in the same session, change the email or delete other passkeys without a second factor. Enterprise accounts can raise the floor (require a second registered key, or an admin-assisted reset).</p>
+      <blockquote>The goal is not "recovery is impossible to abuse" — it's "recovery is no weaker than the account's other doors, and an abused recovery can't immediately lock the real owner out."</blockquote>
+    </section>
+
+    <!-- 08 RISKS -->
+    <section class="section" id="risks">
+      <h2><span class="sec">08</span>Risks &amp; how they're handled</h2>
+      <table class="tbl">
+        <thead><tr><th style="width:34px">#</th><th>Risk</th><th style="width:96px">Status</th><th>Handling</th></tr></thead>
+        <tbody>
+          <tr><td class="mono-s">1</td><td>User loses every passkey → lockout</td><td><span class="dot-st flag">WATCH</span></td><td>Recovery model (§07). The load-bearing open question; needs a product call.</td></tr>
+          <tr><td class="mono-s">2</td><td>Phishing / man-in-the-middle</td><td><span class="dot-st ok">PLUGGED</span></td><td>Origin binding (RP ID). The core property of WebAuthn — free once L0 is right.</td></tr>
+          <tr><td class="mono-s">3</td><td>Authenticator cloned / credential replayed</td><td><span class="dot-st ok">DESIGNED</span></td><td><code>sign_count</code> must be monotonic; a regression flags the session for review.</td></tr>
+          <tr><td class="mono-s">4</td><td>Browser / authenticator support gaps</td><td><span class="dot-st acc">ACCEPTED</span></td><td>Magic link is the universal fallback; passkey is progressive enhancement.</td></tr>
+          <tr><td class="mono-s">5</td><td>Account-enumeration via begin endpoints</td><td><span class="dot-st ok">DESIGNED</span></td><td>Uniform responses + rate-limit; usernameless (discoverable) sign-in avoids leaking which emails exist.</td></tr>
+          <tr><td class="mono-s">6</td><td>Downgrade attack (force back to password)</td><td><span class="dot-st ok">DESIGNED</span></td><td>Once <code>password_disabled</code>, there is no password path to fall back to — including for the attacker.</td></tr>
+          <tr><td class="mono-s">7</td><td>Synced passkeys leave our control (iCloud/Google)</td><td><span class="dot-st flag">FLAG</span></td><td><code>backed_up</code> recorded; enterprise policy can require device-bound. See open questions.</td></tr>
+          <tr><td class="mono-s">8</td><td>Magic-link interception / forwarding</td><td><span class="dot-st acc">ACCEPTED</span></td><td>Single-use, 10-min TTL, bound to the requesting session where possible.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 09 ROADMAP -->
+    <section class="section" id="roadmap">
+      <h2><span class="sec">09</span>Roadmap</h2>
+      <p>Seven phases; one at a time; ship behind a per-user flag. <strong>P1–P3 are the recommended first slice</strong> — they deliver passwordless sign-in end to end for users who opt in, with the password path fully intact for everyone else. P4 starts retiring passwords; P5 hardens recovery.</p>
+
+      <figure class="bleed">
+        <div class="fig-h">Fig 6 · Phase plan</div>
+        <div class="road">
+          <div class="ph-row"><div class="id">P0</div><div class="nm">Foundations<small>models · RP config · lib</small></div><div class="bar"><i class="b-build" style="left:0;width:28%"></i></div></div>
+          <div class="slice-band">▟ First slice — passwordless sign-in, opt-in, password path untouched</div>
+          <div class="ph-row slice"><div class="id">P1</div><div class="nm">Magic-link bootstrap<small>request · consume · session</small></div><div class="bar"><i class="b-build" style="left:6%;width:40%"></i></div></div>
+          <div class="ph-row slice"><div class="id">P2</div><div class="nm">Passkey enrollment<small>register ceremony · device list</small></div><div class="bar"><i class="b-build" style="left:28%;width:38%"></i></div></div>
+          <div class="ph-row slice"><div class="id">P3</div><div class="nm">Passkey sign-in <span class="scan-flag">real device</span><small>assertion · usernameless</small></div><div class="bar"><i class="b-mob" style="left:46%;width:38%"></i></div></div>
+          <div class="ph-row"><div class="id">P4</div><div class="nm">Retire passwords<small>per-user disable · migrate prompt</small></div><div class="bar"><i class="b-build" style="left:60%;width:30%"></i></div></div>
+          <div class="ph-row"><div class="id">P5</div><div class="nm">Recovery + admin<small>recovery model · device admin</small></div><div class="bar"><i class="b-poly" style="left:68%;width:26%"></i></div></div>
+          <div class="ph-row"><div class="id">P6</div><div class="nm">e2e + policy <span class="scan-flag">real device</span><small>enterprise flags · audit</small></div><div class="bar"><i class="b-found" style="left:84%;width:16%"></i></div></div>
+        </div>
+        <div class="legend">
+          <span><i class="b-found"></i>verify</span>
+          <span><i class="b-build"></i>backend</span>
+          <span><i class="b-mob"></i>web/mobile</span>
+          <span><i class="b-poly"></i>recovery/policy</span>
+          <span><span class="scan-flag">real device</span> needs a physical authenticator</span>
+        </div>
+        <figcaption><b>Cut-bait milestones —</b> <b>after P3:</b> a user can go fully passwordless by choice. <b>After P4:</b> passwords retire as people enroll. <b>After P6:</b> recovery + enterprise policy validated on real authenticators.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 10 OPEN -->
+    <section class="section" id="open">
+      <h2><span class="sec">10</span>Open questions</h2>
+      <ul>
+        <li><strong>Recovery floor (P5).</strong> Is a magic link to a verified email a sufficient recovery for consumer accounts, or do we require a second registered passkey / printed recovery codes from day one? This sets the real security ceiling.</li>
+        <li><strong>Synced vs. device-bound default.</strong> Synced platform passkeys (iCloud / Google) are far better UX but leave our trust boundary. Default to synced for consumers and let enterprise policy force device-bound — or the reverse?</li>
+        <li><strong>Break-glass password for enterprise.</strong> Some orgs will want a sanctioned admin-reset path. Does that re-introduce a password-shaped secret we just spent this project removing, and is that acceptable when it's admin-gated?</li>
+        <li><strong>Shared / kiosk accounts.</strong> Passkeys are personal-device-shaped. How do shared logins (front-desk, family) work — multiple passkeys on one account, or out of scope for v1?</li>
+      </ul>
+      <div class="callout note"><span class="ic">✍️</span><div><div class="t">Mark it up</div><p>Select any text and hit <strong>⌘/Ctrl + M</strong> to drop a margin comment. Reply, edit, resolve — it all persists to <code>comments.json</code>. I'll work through your notes, reply inline, and mark them resolved as I amend the spec.</p></div></div>
+    </section>
+
+    <div style="height:40px"></div>
+  </article>
+  </main>
+
+  <!-- COMMENT RAIL -->
+  <aside class="rail" id="rail"></aside>
+</div>
+
+<button id="sel-btn">💬 Comment <kbd>⌘M</kbd></button>
+<div id="toast"></div>
+
+<div id="resolved-drawer">
+  <div class="dh"><h3>Resolved comments</h3><button class="close" id="rd-close">×</button></div>
+  <div class="dl" id="rd-list"></div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
